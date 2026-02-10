@@ -4,6 +4,7 @@
   - [Index:](#index)
   - [Requirements](#requirements)
   - [Protocol: Local to Dev](#protocol-local-to-dev)
+  - [Protocol: Local to UAT](#protocol-local-to-uat)
   - [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other)
     - [Solution 01: Common subtask first](#solution-01-common-subtask-first)
     - [Solution 02: Join tasks](#solution-02-join-tasks)
@@ -346,6 +347,263 @@ gitGraph
   commit id: "merge dev/005"
   merge dev/001 id: "merge dev/001 with bugfix"
 ```
+
+## Protocol: Local to UAT
+
+Once the protocol to `dev` has been fulfilled, task should be stable and ready for `uat`.
+
+```mermaid
+---
+title: Prepare for uat
+---
+gitGraph
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout main
+  commit id: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout dev
+  commit id: "...changes dev..."
+  checkout task/001
+  branch dev/001
+  merge dev id: "test 001 with dev logic"
+  checkout dev
+  merge dev/001 id: "merge dev/001" tag: "001 OK"
+
+  checkout uat
+  commit id: "...changes uat..."
+```
+
+The protocol is the same as in `dev`. We create branch `uat/XXX` to manage the integration between `uat` and `task/XXX`. In the following example, dev/001 has been removed for visual clarity.
+
+```mermaid
+---
+title: Prepare for dev
+---
+gitGraph
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout main
+  commit id: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout dev
+  commit id: "...changes dev..."
+
+  checkout task/001
+  branch dev/001
+  merge dev id: "test 001 with dev logic"
+  checkout dev
+  merge dev/001 id: "merge dev/001" tag: "001 OK"
+
+
+  checkout uat
+  commit id: "...changes uat..."
+
+  checkout task/001
+  branch uat/001
+  merge uat id: "test 001 with uat logic"
+  checkout uat
+  merge uat/001 id: "merge uat/001"
+
+  checkout dev
+  commit id: "...more changes dev..."
+```
+
+If we hide the dev branch for clarity: Is the same as in `dev`!
+
+```mermaid
+---
+title: uat
+---
+gitGraph
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout main
+  commit id: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout dev
+  commit id: "...changes dev..."
+
+  checkout task/001
+  checkout dev
+  commit id: "merge dev/001" tag: "001 OK"
+
+  checkout uat
+  commit id: "...changes uat..."
+
+  checkout task/001
+  branch uat/001
+  merge uat id: "test 001 with uat logic"
+  checkout uat
+  merge uat/001 id: "merge uat/001"
+
+  checkout dev
+  commit id: "...more changes dev..."
+```
+
+```mermaid
+---
+title: uat
+---
+gitGraph
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout main
+  commit id: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout main
+  branch task/002
+  checkout task/002
+  commit id: "002"
+
+  checkout main
+  branch task/003
+  checkout task/003
+  commit id: "003"
+
+  checkout task/001
+  checkout dev
+  commit id: "merge dev/001" tag: "001 OK"
+
+  checkout task/001
+  branch uat/001
+  merge uat id: "test 001 with uat logic"
+  checkout uat
+  merge uat/001 id: "merge uat/001"
+
+  checkout task/002
+  commit id: "tests: 002"
+
+  checkout task/003
+  commit id: "tests: 003"
+
+  checkout dev
+  commit id: "merge dev/002" tag: "002 OK"
+
+  checkout task/002
+  branch uat/002
+  checkout uat/002
+  merge uat id: "test 002 with uat logic"
+  checkout uat
+  merge uat/002 id: "merge uat/002"
+
+  checkout task/003
+  commit id: "docs: 003"
+
+  checkout dev
+  commit id: "merge dev/003 - bug" tag: "003 FAIL"
+  checkout task/003
+  commit id: "bugfix: 003"
+  checkout dev
+  commit id: "merge dev/003" tag: "003 OK"
+
+  checkout task/003
+  branch uat/003
+  merge uat id: "test 003 with uat logic"
+  checkout uat
+  merge uat/003 id: "merge uat/003"
+
+  checkout dev
+  commit id: "...more changes dev..."
+```
+
+What if we find a bug in `uat`?
+- If it is also in `dev`, the previous protocol must be followed until the bug is fixed. Then, repeat this protocol.
+
+```mermaid
+---
+title: Prepare for dev
+---
+gitGraph
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout main
+  commit id: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout dev
+  commit id: "...changes dev..."
+
+  checkout task/001
+  branch dev/001
+  merge dev id: "test 001 with dev logic"
+  checkout dev
+  merge dev/001 id: "merge dev/001" tag: "001 hidden bug"
+
+  checkout task/001
+  branch uat/001
+  merge uat id: "test 001 with uat logic"
+  checkout uat
+  merge uat/001 id: "merge uat/001" tag: "001 bug"
+
+  checkout dev
+  commit id: "...more changes dev..."
+
+  checkout task/001
+  commit id: "bugfix: 001"
+  checkout dev/001
+  merge task/001 id: "merge task/001 into dev/001"
+  merge dev id: "test 001 with dev logic and bugfix"
+  checkout dev
+  merge dev/001 id: "merge dev/001 with bugfix" tag: "001 OK"
+
+  checkout uat/001
+  merge task/001 id: "merge task/001 into uat/001"
+
+  checkout uat
+  commit id: "...more changes uat..."
+
+  checkout uat/001
+  merge uat id: "test 001 with uat logic and bugfix"
+  checkout uat
+  merge uat/001 id: "merge uat/001 with bugfix" tag: "001 OK"
+
+  checkout dev
+  commit id: "...more changes dev 2..."
+```
+- If it is only in `uat`:
+  - There is a hidden task that must be related to this task. Locate the root cause. Apply [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other).
+  - Once the dependency issue has been resolved, follow the protocol from `dev`.
+  - Keep in mind that the outcome of the [related tasks protocol](#protocol-tasks-that-are-related-to-each-other) is a single task that can be managed the same way as previously described.
 
 ## Protocol: Tasks that are related to each other
 
