@@ -1,13 +1,36 @@
-## Task approach
+# Git branch policy: Task approach
+## Index:
+- [Git branch policy: Task approach](#git-branch-policy-task-approach)
+  - [Index:](#index)
+  - [Requirements](#requirements)
+  - [Protocol: Local to Dev](#protocol-local-to-dev)
+  - [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other)
+    - [Solution 01: Common subtask first](#solution-01-common-subtask-first)
+    - [Solution 02: Join tasks](#solution-02-join-tasks)
 
-### Requirements
-- PRs to dev, uat, prod
+## Requirements
+- The term "sprint" refers to a period of development. In this document, this term does not imply the use of a specific methodology, but rather a period where a set of tasks are implemented and deployed.
+- Merging into stable branches (`dev`, `uat`, `prod` or `main`), should be done via pull request (PR).
   - No conflict resolution allowed in PR.
+- Branches:
+  - `main`: Stable branch with the latest stable version of the project. The base for the development of new tasks.
+  - `ENV`: Environment branch with the
+  - `task/XXX`: Task branch for the development of task `XXX`.
+  - `ENV/XXX`: Integration branch of task `XXX` in the environment `ENV`.
+    - `dev/XXX`: for integration of task `XXX` in `dev` environment.
+    - `uat/XXX`: for integration of task `XXX` in `uat` environment.
+    - `prod/XXX`: for integration of task `XXX` in `prod` environment.
+  - A task branch (`task/XXX`) will be the one containing the development logic of the task `XXX`.
+  - Integration branches will only have integration logic (merge logic, conflict resolution, rebase, reset...).
+    - No bugfixes, corrections, documentation or anything else should be done in integration branches.
+    - "Just there for managing task between environments".
+  - Every task branch should be independent from other task branches.
+    - If they are not, see [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other).
 - When sprint is over:
-  - All `dev/XXX`, `uat/XXX` and `prod/XXX` branches are deleted?
-  - All `task/XXX` branches are rebased - merged with latest `main`.
+  - All `dev/XXX`, `uat/XXX` and `prod/XXX` branches are deleted.
+  - All `task/XXX` branches that were not deployed are "moved" with latest `main`.
 
-### Protocol: Local to Dev
+## Protocol: Local to Dev
 Every task has its own branch. Each task is created based on the latest stable version of `main`.
 
 Let's call each task by its ID. For example, `001`, `002`, `003`. Therefore, branch `task/XXX` will be the branch for the development of task `XXX`.
