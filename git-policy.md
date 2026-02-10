@@ -323,3 +323,192 @@ gitGraph
   commit id: "merge dev/005"
   merge dev/001 id: "merge dev/001 with bugfix"
 ```
+
+## Protocol: Tasks that are related to each other
+
+**Disclaimer**: Use this only when there is a real need to do this. This **should not** be standard practice.
+
+In theory, each task should be independent from each other. In practice, it is not always the case.
+
+Sometimes, some utility tool is developed in one task, and it allows a concurrent task to also make use of it.
+
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+  branch task/001
+  branch task/002
+
+  checkout task/001
+  commit id: "feat 001: utility tool"
+  commit id: "001"
+
+  checkout task/002
+  commit id: "002: missing tool"
+```
+
+Sometimes, two tasks are implemented in the same period / sprint due to urgency.
+
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+  branch task/001
+  branch task/002
+  checkout task/001
+  commit id: "feat 001: frontend for X"
+
+  checkout task/002
+  commit id: "feat 002: backend for X"
+```
+
+The best approach should be to do everything possible to avoid this.
+- If there is a common tool that will be developed, it can be created in a task first. Then, both tasks can be developed in parallel in a future time.
+
+In theory, the only issue is that both tasks should be together while doing the testing. That way, the whole functionality can be tested together. In practice:
+- There can, potentially, be conflicts between more than two tasks.
+- A task may not promote to a higher branch due to pending testing (or any other reason), slowing down the related task(s).
+- A task can be "forgotten" while merging into different stable branches. If `001` has something needed by `002`, but `002` is deployed first, the logic will break.
+- A task was correctly added first, but a bug was found and the fix was not correctly propagated, slowing down the other task.
+
+### Solution 01: Common subtask first
+
+A branch is created with the common logic only.
+
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+  branch task/001
+  branch task/002
+
+  checkout task/001
+  commit id: "feat 001: utility tool" type: HIGHLIGHT
+  branch task/001-002-tool
+
+  checkout main
+  commit id: "...changes..."
+
+  checkout task/002
+  commit id: "002: missing tool"
+
+  checkout task/001
+  commit id: "001"
+
+  checkout task/001-002-tool
+  merge main id: "...task added with protocol..."
+
+  checkout main
+  merge task/001-002-tool id: "v2 with tool"
+
+
+  checkout task/002
+  merge main id: "merge 002: now with tools"
+  checkout task/001
+  merge main id: "merge 001: now with tools"
+```
+
+Note: Alternatives to the merge after V2:
+- Reset branches `task/001` and `task/002` to `main`. Work there will be discarded.
+- Rebase both task branches to `main`. Work will be kept.
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+
+  branch task/001-002-tool
+  checkout task/001-002-tool
+  commit id: "feat: utility tool" type: HIGHLIGHT
+
+  checkout main
+  commit id: "...changes..."
+
+  checkout task/001-002-tool
+  merge main id: "...task added with protocol..."
+
+  checkout main
+  merge task/001-002-tool id: "v2 with tool"
+
+  branch task/001
+  branch task/002
+
+  checkout task/001
+  commit id: "001"
+
+  checkout task/002
+  commit id: "002"
+```
+
+### Solution 02: Join tasks
+As both need to exist together, they can not be split into different tasks. Therefore, they are the same task: just with different scopes on the same topic. In this cases, both task will join into a common task.
+
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+  branch task/001
+  branch feature/001-002
+  branch task/002
+
+  checkout task/001
+  commit id: "feat 001: frontend"
+
+  checkout task/002
+  commit id: "feat 002: backend"
+
+  checkout main
+  commit id: "...changes..."
+
+  checkout feature/001-002
+  merge task/001 id: "merge task/001"
+  merge task/002 id: "merge task/002"
+```
+
+From that point on, this new branch will be managed as a task branch following the same protocol.
+
+```mermaid
+---
+title: Tasks that are related to each other
+---
+gitGraph
+  commit id: "v1"
+
+  branch dev
+  checkout dev
+  commit id: "...changes dev..."
+
+  checkout main
+  branch task/001
+  branch feature/001-002
+  branch task/002
+
+  checkout task/001
+  commit id: "feat 001: frontend"
+
+  checkout task/002
+  commit id: "feat 002: backend"
+
+  checkout feature/001-002
+  merge task/001 id: "merge task/001"
+  merge task/002 id: "merge task/002" type: HIGHLIGHT
+
+  branch dev-feature/001-002
+  checkout dev-feature/001-002
+  merge dev id: "test with dev logic"
+
+  checkout dev
+  merge dev-feature/001-002 id: "merge dev-feature/001-002"
+  commit id: "..."
+```
+
+**Note**: This is what people may call "Epics" or "Features". The idea is the same: group multiple tasks into a single deliverable, such that the whole unit can have independence.
