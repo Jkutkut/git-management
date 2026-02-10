@@ -5,6 +5,7 @@
   - [Requirements](#requirements)
   - [Protocol: Local to Dev](#protocol-local-to-dev)
   - [Protocol: Local to UAT](#protocol-local-to-uat)
+  - [Protocol: Local to PROD](#protocol-local-to-prod)
   - [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other)
     - [Solution 01: Common subtask first](#solution-01-common-subtask-first)
     - [Solution 02: Join tasks](#solution-02-join-tasks)
@@ -604,6 +605,173 @@ gitGraph
   - There is a hidden task that must be related to this task. Locate the root cause. Apply [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other).
   - Once the dependency issue has been resolved, follow the protocol from `dev`.
   - Keep in mind that the outcome of the [related tasks protocol](#protocol-tasks-that-are-related-to-each-other) is a single task that can be managed the same way as previously described.
+
+## Protocol: Local to PROD
+
+As you may imagine, the same logic described in the previous protocols apply to this one.
+
+```mermaid
+---
+title: local to prod
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  branch uat
+  branch dev
+  checkout uat
+  commit id: "...prev changes uat..."
+  checkout dev
+  commit id: "...prev changes dev..."
+  checkout prd
+  commit id: "...prev changes prd..."
+  checkout main
+  merge prd id: "merge prd into main" tag: "v1"
+
+  branch task/001
+  checkout task/001
+  commit id: "001"
+
+  checkout task/001
+  checkout dev
+  commit id: "merge dev/001" tag: "001 OK"
+  checkout uat
+  commit id: "merge uat/001" tag: "001 OK"
+
+
+  checkout task/001
+  branch prd/001
+  merge prd id: "test 001 with prd logic"
+  checkout prd
+  merge prd/001 id: "merge prd/001"
+
+  checkout prd
+  commit id: "release" tag: "v2"
+
+  checkout dev
+  commit id: "...more changes dev..."
+  checkout uat
+  commit id: "...more changes uat..."
+```
+
+However, there is a difference: This time, we are talking about a real production environment.
+
+Once again, in theory this should not matter: All tasks will be tested in all environments before. In practice, nothing should be broken in production. And, when something breaks, it needs to be fixed as soon as possible.
+
+Lets imagine that we have the following scenario:
+
+```mermaid
+---
+title: prd deployment
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  checkout prd
+  commit id: "release v1"
+
+  checkout main
+  merge prd id: "v1" tag: "v1"
+
+  checkout prd
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2"
+```
+
+Release v2 is deployed to production. We begin testing the new release and... There is a bug in `prod`. Not in `dev`, nor `uat`, production. That is a problem.
+
+In this cases, it is essential to have a clear protocol for this:
+- Catastrophic bug: This bug should be fixed as soon as possible, at any cost and there is no time to find a workaround.
+  - Perform a rollback to the previous stable release (v1, in this case).
+  - Ensure the rollback is stable in the environment.
+  - Find the root cause and fix it.
+  - Perform the release again.
+- Critical bug: This bug should be fixed as soon as possible, but the release should still be deployed.
+  - Find the root cause.
+  - Create a [hotfix](#protocol-hotfix) to fix the bug.
+  - Request permission to deploy the hotfix.
+  - Deploy the hotfix.
+  - Test and ensure that the release is now stable.
+  - Stablish a plan for the next release to remove the hotfix.
+- Minor bug: Detected while testing, not critical enough to act on it immediately.
+- Non-critical bug: This bug should be fixed as soon as possible, but the release should still be deployed.
+  - Register the bug as a task to be fixed.
+  - Based on the priority, modify future releases accordingly to tackle this issue.
+
+Once the environment is stable, we can restart the cycle.
+
+```mermaid
+---
+title: prd deployment
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  checkout prd
+  commit id: "release v1"
+
+  checkout main
+  merge prd id: "v1" tag: "v1"
+
+  checkout prd
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2"
+
+  checkout main
+  merge prd id: "v2" tag: "v2"
+
+  checkout prd
+```
+
+
+Once the branch is deployed to production, the release cycle can restart. In that case, you can either flag that commit with a tag, or merge into `main`. People sometimes find this `prd` branch a bit verbose, but I believe it allows to differentiate between what goes into production and what is stable (Keep in mind the hotfixes).
+
+
+```mermaid
+---
+title: sprint cycle
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  checkout prd
+  commit id: "release v1"
+
+  checkout main
+  merge prd id: "v1" tag: "v1"
+
+  checkout prd
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2"
+
+  checkout main
+  merge prd id: "v2" tag: "v2"
+
+  checkout prd
+  commit id: "...."
+```
+
+```mermaid
+---
+title: sprint cycle
+---
+gitGraph
+  commit id: "v0" tag: "v0"
+  commit id: "release v1" tag: "v1"
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2" tag: "v2"
+  commit id: "...."
+```
+
+The alternative in this case would be to add the merge commit to the `main` branch directly, tagging the commits that became a stable version. The problem with this approach is that a poor tag management can lead to confusion for the team regarding what is stable and what is in progress.
 
 ## Protocol: Tasks that are related to each other
 
