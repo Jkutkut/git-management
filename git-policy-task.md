@@ -9,6 +9,7 @@
   - [Protocol: Tasks that are related to each other](#protocol-tasks-that-are-related-to-each-other)
     - [Solution 01: Common subtask first](#solution-01-common-subtask-first)
     - [Solution 02: Join tasks](#solution-02-join-tasks)
+  - [Protocol: Hotfix](#protocol-hotfix)
 
 ## Requirements
 - The term "sprint" refers to a period of development. In this document, this term does not imply the use of a specific methodology, but rather a period where a set of tasks are implemented and deployed.
@@ -963,3 +964,36 @@ gitGraph
 ```
 
 **Note**: This is what people may call "Epics" or "Features". The idea is the same: group multiple tasks into a single deliverable, such that the whole unit can have independence.
+
+## Protocol: Hotfix
+
+```mermaid
+---
+title: prd deployment
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  checkout prd
+  commit id: "release v1"
+
+  checkout main
+  merge prd id: "v1" tag: "v1"
+
+  branch uat
+
+  checkout uat
+  commit id: "merge uat/001"
+  commit id: "... "
+  commit id: "merge uat/042"
+  checkout prd
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2"
+
+  checkout main
+  merge prd id: "v2" tag: "v2"
+
+  checkout prd
+```
