@@ -31,6 +31,7 @@
 - When sprint is over:
   - All `dev/XXX`, `uat/XXX` and `prod/XXX` branches are deleted.
   - All `task/XXX` branches that were not deployed are "moved" with latest `main`.
+    - **TODO**: Make guide for this.
 
 ## Protocol: Local to Dev
 Every task has its own branch. Each task is created based on the latest stable version of `main`.
@@ -963,3 +964,41 @@ gitGraph
 ```
 
 **Note**: This is what people may call "Epics" or "Features". The idea is the same: group multiple tasks into a single deliverable, such that the whole unit can have independence.
+<<<<<<< Updated upstream
+=======
+
+## Protocol: Hotfix
+
+
+```mermaid
+---
+title: prd deployment
+---
+gitGraph
+  commit id: "v0"
+  branch prd
+  checkout prd
+  commit id: "release v1"
+
+  checkout main
+  merge prd id: "v1" tag: "v1"
+
+  branch uat
+
+  checkout uat
+  commit id: "merge uat/001"
+  commit id: "... "
+  commit id: "merge uat/042"
+  checkout prd
+  commit id: "merge prd/001"
+  commit id: "..."
+  commit id: "merge prd/042"
+  commit id: "release v2"
+
+  checkout main
+  merge prd id: "v2" tag: "v2"
+
+  checkout prd
+```
+
+>>>>>>> Stashed changes
